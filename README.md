@@ -4,7 +4,7 @@ Windows 平台的「流体云」灵动岛 —— 屏幕顶部一枚近黑色胶�
 
 ![展开态](docs/images/expanded.png)
 
-> **本仓库是个人修改版**：[temple2375/Island](https://github.com/temple2375/Island)，
+> **本仓库是个人修改版**：[temple2375/IslandX](https://github.com/temple2375/IslandX)，
 > 基于 [fttawa/IslandX](https://github.com/fttawa/IslandX)（MIT）。相对上游目前多两项：
 > 设置页可调**岛体透明度**（0–100 数值输入，即时生效），进度条右侧改显示**总时长**而不是剩余时长。
 
