@@ -83,6 +83,17 @@ public sealed class AppConfig
     public bool DotMode { get; set; }
 
     /// <summary>
+    /// 岛体透明度（0–100，100 = 不透明）。
+    ///
+    /// 存百分比而不是 0–1 的小数：这一项本来就挨着输入框，用户手填和手改配置时
+    /// 看到的应当是"70"这种整数，而不是"0.7" —— 后者在 JSON 里还容易被四舍五入。
+    ///
+    /// 0 是允许的，但那是"看不见也点不到"的状态（分层窗口按像素 alpha 决定是否
+    /// 接收鼠标消息），只剩托盘菜单与全局热键能把它唤回来。设置页为此写了提示。
+    /// </summary>
+    public int OpacityPercent { get; set; } = 100;
+
+    /// <summary>
     /// 展开/收起热键，形如 "Ctrl+Alt+I"。为空表示用内置候选列表自动挑一个。
     /// 之所以可配：本机 Ctrl+Alt+D 与备选 Ctrl+Alt+J 都被别的程序用低级键盘钩子截了，
     /// RegisterHotKey 报成功但按下去没反应，只能让用户自己换。
@@ -162,5 +173,9 @@ public sealed class AppConfig
 
         if (!Enum.IsDefined(LyricTranslation))
             LyricTranslation = LyricTranslationMode.Both;
+
+        // 手改配置写出 140 或 -5 时钳回来，而不是让它原样传到 Opacity 上
+        // （WPF 的 Opacity 只在 0–1 之间有意义，越界会被静默截断成 1）
+        OpacityPercent = Math.Clamp(OpacityPercent, 0, 100);
     }
 }

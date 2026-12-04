@@ -28,6 +28,12 @@ public sealed class SettingsBridge
     // ===== 开关。每个 setter 负责"让它立刻生效 + 写回配置" =====
 
     public required Action<bool> SetPulse { get; init; }
+
+    /// <summary>
+    /// 岛体透明度，0–100。传进来的值由实现方钳到区间内 ——
+    /// 设置页会先解析再交过来，托盘若将来也接这一项就不必各自重复一遍校验。
+    /// </summary>
+    public required Action<int> SetOpacityPercent { get; init; }
     public required Action<bool> SetLyrics { get; init; }
     public required Action<LyricTranslationMode> SetLyricTranslation { get; init; }
     public required Action<bool> SetWeather { get; init; }

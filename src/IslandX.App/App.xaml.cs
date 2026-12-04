@@ -121,6 +121,10 @@ public partial class App : Application
 
         _island.BindScheduler(_scheduler);
         if (_config.DotMode) _island.SetDotMode(true);
+
+        // 透明度在 Show 之前设：否则第一帧会以不透明出现，
+        // 下一帧才变半透明 —— 每次开机都闪一下
+        _island.SetOpacityPercent(_config.OpacityPercent);
         _island.Show();
         _singleInstance.StartListening(() =>
             Dispatcher.BeginInvoke(() => _island?.RevealFromActivation()));
@@ -146,6 +150,13 @@ public partial class App : Application
                 if (enabled) _audio?.Start();
                 else _audio?.Stop();
                 _config.PulseEnabled = enabled;
+                _config.Save();
+            },
+
+            SetOpacityPercent = percent =>
+            {
+                _island.SetOpacityPercent(percent);
+                _config.OpacityPercent = percent;
                 _config.Save();
             },
 

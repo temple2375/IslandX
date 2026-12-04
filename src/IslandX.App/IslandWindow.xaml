@@ -365,7 +365,9 @@
                                     </Border>
                                 </Grid>
 
-                                <!-- 进度条正下方时间行：左右两端对齐，11pt 等宽数字（仅媒体有真实时长时显现） -->
+                                <!-- 进度条正下方时间行：左「已播」右「总时长」，11pt 等宽数字（仅媒体有真实时长时显现）。
+                                     右侧不是剩余时长：剩余每半秒都在变，扫一眼读不出来，
+                                     而"这首歌多长"才是不用盯着的静态信息。 -->
                                 <Grid x:Name="MediaTimeRow" Margin="0" Visibility="Collapsed">
                                     <TextBlock x:Name="MediaElapsedText"
                                                FontSize="11"
@@ -376,7 +378,7 @@
                                                VerticalAlignment="Center"
                                                HorizontalAlignment="Left"
                                                Typography.NumeralAlignment="Tabular"/>
-                                    <TextBlock x:Name="MediaRemainingText"
+                                    <TextBlock x:Name="MediaTotalText"
                                                FontSize="11"
                                                LineHeight="16"
                                                LineStackingStrategy="BlockLineHeight"

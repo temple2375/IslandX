@@ -91,7 +91,7 @@ internal static class MediaCardTests
                     $"按钮保持 34px 视觉 + ≥40px 点击热区 + ≥16px 图标 (hit={win.PlayButton.ActualWidth}x{win.PlayButton.ActualHeight}, circle={playCircle.Width}, glyph={win.PlayPauseGlyph.FontSize})");
 
                 Check(win.MediaElapsedText.FontSize >= 11
-                    && win.MediaRemainingText.FontSize >= 11
+                    && win.MediaTotalText.FontSize >= 11
                     && win.ProgressTipText.FontSize >= 11
                     && trackBrush.Color == Color.FromArgb(0x4D, 0xFF, 0xFF, 0xFF),
                     $"时间/气泡字号 ≥11pt 且未播放轨道高对比 #4DFFFFFF (time={win.MediaElapsedText.FontSize}, tip={win.ProgressTipText.FontSize}, track={trackBrush.Color})");
@@ -108,8 +108,8 @@ internal static class MediaCardTests
 
                 Check(Math.Abs((win.ProgressFill.Width / win.ProgressTrack.ActualWidth) - (84.0 / 228)) < 0.002
                     && win.MediaElapsedText.Text == "1:24"
-                    && win.MediaRemainingText.Text == "-2:24",
-                    $"首帧进度与真实已播/剩余时间精确 ({win.MediaElapsedText.Text} / {win.MediaRemainingText.Text})");
+                    && win.MediaTotalText.Text == "3:48",
+                    $"首帧进度与真实已播/总时长精确 ({win.MediaElapsedText.Text} / {win.MediaTotalText.Text})");
 
                 Shot("media-short");
 
@@ -226,9 +226,9 @@ internal static class MediaCardTests
                 Check(maxAnisotropy < 0.001
                     && win.ProgressThumbScale.ScaleX is > 1.15 and < 1.25
                     && win.MediaElapsedText.Text == "2:51"
-                    && win.MediaRemainingText.Text == "-0:57"
+                    && win.MediaTotalText.Text == "3:48"
                     && win.ProgressTipText.Text == "2:51",
-                    $"拖拽滑块保持纯圆等比放大 1.18× 且实时更新时间 (aniso={maxAnisotropy:F4}, thumb={win.ProgressThumbScale.ScaleX:F2}, {win.MediaElapsedText.Text}/{win.MediaRemainingText.Text})");
+                    $"拖拽滑块保持纯圆等比放大 1.18× 且实时更新已播时间、右侧总时长不动 (aniso={maxAnisotropy:F4}, thumb={win.ProgressThumbScale.ScaleX:F2}, {win.MediaElapsedText.Text}/{win.MediaTotalText.Text})");
 
                 Check(dragTipBounds.Top >= dragSubBounds.Bottom - 0.1
                     && dragTipBounds.Bottom <= (dragTrackCenterY - dragThumbHalfH) + 0.5
@@ -238,10 +238,10 @@ internal static class MediaCardTests
                 Shot("media-drag");
 
                 // 端点 0% 与 100% 边界钳位
-                foreach (var (fraction, expectedElapsed, expectedRem) in new[]
+                foreach (var (fraction, expectedElapsed, expectedTotal) in new[]
                 {
-                    (0.0, "0:00", "-3:48"),
-                    (1.0, "3:48", "-0:00"),
+                    (0.0, "0:00", "3:48"),
+                    (1.0, "3:48", "3:48"),
                 })
                 {
                     win.UpdateSeekAt(fraction);
@@ -253,8 +253,8 @@ internal static class MediaCardTests
                         && tipRect.Left >= trkRect.Left - 0.1
                         && tipRect.Right <= trkRect.Right + 0.1
                         && win.MediaElapsedText.Text == expectedElapsed
-                        && win.MediaRemainingText.Text == expectedRem,
-                        $"端点 {fraction:P0} 填充与气泡不出界且时间精确 ({win.MediaElapsedText.Text} / {win.MediaRemainingText.Text})");
+                        && win.MediaTotalText.Text == expectedTotal,
+                        $"端点 {fraction:P0} 填充与气泡不出界且已播/总时长精确 ({win.MediaElapsedText.Text} / {win.MediaTotalText.Text})");
                 }
 
                 // 5. 悬停退场动画全程零布局 + 收起自动还原窗口高度至 168 且 0 CPU
@@ -288,8 +288,8 @@ internal static class MediaCardTests
                 scheduler.Pin("media", card with { Progress = 1.0, ProgressDuration = TimeSpan.FromSeconds(4502) });
                 win.ToggleExpanded();
                 WpfTestHost.PumpUntil(() => win.MediaElapsedText.Text == "1:15:02" && !win.IsRenderHooked, 2500);
-                Check(win.MediaElapsedText.Text == "1:15:02" && win.MediaRemainingText.Text == "-0:00",
-                    "超一小时音频自动切换 H:MM:SS 格式");
+                Check(win.MediaElapsedText.Text == "1:15:02" && win.MediaTotalText.Text == "1:15:02",
+                    "超一小时音频自动切换 H:MM:SS 格式（右侧总时长同样切档）");
 
                 scheduler.Pin("media", card with { ProgressDuration = null });
                 WpfTestHost.PumpUntil(() => win.MediaTimeRow.Visibility == Visibility.Collapsed, 1500);

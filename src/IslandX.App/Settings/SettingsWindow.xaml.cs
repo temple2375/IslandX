@@ -129,6 +129,7 @@ public partial class SettingsWindow : Window
 
         DotModeBox.IsChecked = c.DotMode;
         PulseBox.IsChecked = c.PulseEnabled;
+        OpacityBox.Text = c.OpacityPercent.ToString(CultureInfo.InvariantCulture);
         LyricsBox.IsChecked = c.LyricsEnabled;
         WeatherBox.IsChecked = c.WeatherEnabled;
         PhiraBox.IsChecked = c.PhiraEnabled;
@@ -194,6 +195,18 @@ public partial class SettingsWindow : Window
         RegionBox.KeyDown += CommitOnEnter;
 
         DetectButton.Click += async (_, _) => await DetectLocationAsync();
+
+        // 透明度是数字输入：只收数字，提交走回车 / 失焦两条路。
+        // 不做逐键提交 —— 想输入 45 的人会先经过一个合法的 "4"，
+        // 每敲一下就真把岛体调到 4% 再调回来，是闪烁而不是输入
+        OpacityBox.PreviewTextInput += (_, e) => e.Handled = !e.Text.All(char.IsDigit);
+        OpacityBox.LostFocus += (_, _) => CommitOpacity();
+        OpacityBox.KeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Enter) return;
+            CommitOpacity();
+            e.Handled = true;
+        };
 
         ExpandHotkeyBox.PreviewKeyDown += (s, e) => CaptureHotkey(HotkeyKind.Expand, e);
         DotHotkeyBox.PreviewKeyDown += (s, e) => CaptureHotkey(HotkeyKind.Dot, e);
@@ -458,6 +471,45 @@ public partial class SettingsWindow : Window
         LatBox.Text = Fmt(lat);
         LonBox.Text = Fmt(lon);
         RegionBox.Text = region ?? "";
+    }
+
+    /// <summary>
+    /// 提交透明度。非法输入回填当前生效值而不是静默丢弃 ——
+    /// 丢掉的后果是框里显示 45、实际还是 100，而用户没有任何线索。
+    /// </summary>
+    private void CommitOpacity()
+    {
+        if (_loading) return;
+
+        var text = (OpacityBox.Text ?? "").Trim();
+
+        if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
+        {
+            OpacityBox.Text = _bridge.Config.OpacityPercent.ToString(CultureInfo.InvariantCulture);
+            Status(OpacityStatus, "透明度要填 0–100 的整数", ok: false);
+            return;
+        }
+
+        // 钳到区间内并回填：写 140 的人得到的是 100 而不是报错，
+        // 但必须在框里显示成 100，否则他以为自己设的是 140
+        var clamped = Math.Clamp(value, 0, 100);
+        _bridge.SetOpacityPercent(clamped);
+        OpacityBox.Text = clamped.ToString(CultureInfo.InvariantCulture);
+
+        if (clamped != value)
+        {
+            Status(OpacityStatus, $"超出 0–100，已按 {clamped} 生效", ok: false);
+        }
+        else if (clamped == 0)
+        {
+            Status(OpacityStatus,
+                "已设为全透明：岛体看不见也点不到，用托盘菜单或全局热键把它唤回来",
+                ok: false);
+        }
+        else
+        {
+            OpacityStatus.Visibility = Visibility.Collapsed;
+        }
     }
 
     private static double? ParseCoord(string? text)

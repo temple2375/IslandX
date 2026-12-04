@@ -375,6 +375,35 @@
                             <CheckBox x:Name="PulseBox" Content="频谱随音乐律动"/>
                             <TextBlock Style="{StaticResource Hint}"
                                        Text="用 WASAPI 环回采集抓系统播放的声音驱动频谱条。需要持续渲染，约 3% 单核。"/>
+
+                            <Border Height="1" Background="#0FFFFFFF" Margin="0,14"/>
+
+                            <!-- 透明度用输入框而不是滑杆：滑杆的行程只有两百多像素，
+                                 1% 的粒度拖不出来，而这一项是"说多少就是多少"的数值设置；
+                                 滑杆还要求先把指针挪过去，输入框可以直接键盘敲。 -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Text="岛体透明度" Style="{StaticResource RowLabel}"/>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                            VerticalAlignment="Center">
+                                    <TextBox x:Name="OpacityBox"
+                                             Width="62" MaxLength="3"
+                                             TextAlignment="Right"
+                                             VerticalContentAlignment="Center"
+                                             ToolTip="0–100，100 为不透明"/>
+                                    <TextBlock Text="%" Style="{StaticResource RowLabel}"
+                                               Foreground="#8FFFFFFF" Margin="8,0,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="填 0–100 的整数，回车或点别处即生效。⚠ 0 是完全透明：岛体看不见也点不到，之后只能靠托盘菜单或全局热键把它找回来。"/>
+                            <TextBlock x:Name="OpacityStatus" Style="{StaticResource Hint}"
+                                       Visibility="Collapsed"/>
                         </StackPanel>
                     </Border>
 

@@ -242,7 +242,7 @@ public partial class IslandWindow : Window
     // 进度装饰脏检查缓存：常态与律动/形变帧不重复写 Text / Visibility，维持每帧零布局
     private bool _lastHasTime;
     private int _lastElapsedSeconds = -1;
-    private int _lastRemainingSeconds = -1;
+    private int _lastTotalSeconds = -1;
     private int _lastTipSeconds = -1;
 
     private readonly SpringValue[] _allSprings;
@@ -1622,7 +1622,7 @@ public partial class IslandWindow : Window
             if (!hasTime)
             {
                 _lastElapsedSeconds = -1;
-                _lastRemainingSeconds = -1;
+                _lastTotalSeconds = -1;
                 _lastTipSeconds = -1;
             }
         }
@@ -1644,7 +1644,6 @@ public partial class IslandWindow : Window
         var totalSeconds = Math.Max(1, (int)Math.Round(duration!.Value.TotalSeconds));
         var shownFraction = Math.Clamp(_seeking ? _seekFraction : _progressDisplay.Current, 0, 1);
         var elapsedSec = Math.Clamp((int)Math.Round(shownFraction * totalSeconds), 0, totalSeconds);
-        var remainingSec = Math.Max(0, totalSeconds - elapsedSec);
 
         if (elapsedSec != _lastElapsedSeconds)
         {
@@ -1652,10 +1651,13 @@ public partial class IslandWindow : Window
             MediaElapsedText.Text = FormatProgressTime(elapsedSec);
         }
 
-        if (remainingSec != _lastRemainingSeconds)
+        // 右侧是总时长而不是剩余时长。剩余每半秒都在变，读它要"盯着看数字倒数"；
+        // 而总时长是判断"这首还剩多少/要不要现在切"的静态基准，配合左侧已播一眼能算出来。
+        // 顺带少一次减法：总时长只在换歌时变，脏检查命中率极高，时间行基本不动
+        if (totalSeconds != _lastTotalSeconds)
         {
-            _lastRemainingSeconds = remainingSec;
-            MediaRemainingText.Text = "-" + FormatProgressTime(remainingSec);
+            _lastTotalSeconds = totalSeconds;
+            MediaTotalText.Text = FormatProgressTime(totalSeconds);
         }
 
         if (tipOpacity <= 0.001) return;
@@ -2014,6 +2016,29 @@ public partial class IslandWindow : Window
         }
         ApplyState(animate: true);
     }
+
+    /// <summary>
+    /// 岛体透明度（0–100）。
+    ///
+    /// 只做一层乘法式的元素透明度，不碰窗口的 <see cref="UIElement.Opacity"/>：
+    /// 分层窗口的整窗 Opacity 会把它推回整表面重算，而这里本就每帧在推表面。
+    /// 挂在 IslandBody 上也正好避开两处不该跟着变暗的东西：
+    ///
+    ///   · 感应区（HoverZone）的 alpha 固定为 1，那是分层窗口能收到鼠标消息的前提
+    ///     （见 XAML 里那段注释）。一起调暗的话，低透明度下岛体连点击都收不到。
+    ///   · 右键工具栏自己用 Opacity 做进/出场动画（IslandToolbar 里 BeginAnimation），
+    ///     再叠一层会被动画覆盖，改天想做就给它外面套一层宿主。
+    ///
+    /// 不做动画：这一项是数字输入的"设成多少就是多少"，
+    /// 而透明度一旦动起来，用户分不清是设生效了还是正在过渡。
+    /// </summary>
+    public void SetOpacityPercent(int percent)
+    {
+        _opacityPercent = Math.Clamp(percent, 0, 100);
+        IslandBody.Opacity = _opacityPercent / 100.0;
+    }
+
+    private int _opacityPercent = 100;
 
     // ================= 状态机 =================
 
